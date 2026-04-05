@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portfolio Score — Finnovate</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --green: #1a6b33;
+    --green-pale: #e8f4ec;
+    --text: #0f0f0f;
+    --text-2: #6b6b6b;
+    --text-3: #aaaaaa;
+    --surface: #ffffff;
+    --bg: #f2f2f7;
+    --border: rgba(0,0,0,0.08);
+    --blue: #2280C4;
+    --amber: #b07010;
+    --red: #c0362c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, 'SF Pro Display', BlinkMacSystemFont, sans-serif;
+    background: #d0d0ce;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 40px 20px;
+    gap: 28px;
+    flex-wrap: wrap;
+  }
+
+  .phone-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .phone-label { font-size: 10px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: 0.1em; }
+
+  .phone {
+    width: 340px;
+    height: 736px;
+    background: var(--bg);
+    border-radius: 52px;
+    border: 8px solid #1c1c1c;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 28px 80px rgba(0,0,0,0.22);
+  }
+
+  /* STATUS */
+  .sbar { background: var(--surface); padding: 14px 22px 0; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+  .sbar-time { font-size: 15px; font-weight: 600; color: var(--text); }
+  .sbar-batt { background: var(--text); border-radius: 4px; padding: 2px 7px; font-size: 11px; font-weight: 600; color: #fff; }
+
+  /* HEADER */
+  .hdr { background: var(--surface); padding: 6px 18px 10px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+  .hdr-title { font-size: 17px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .toggle { width: 51px; height: 31px; background: #ddeedd; border-radius: 16px; display: flex; align-items: center; padding: 2px 2px 2px 22px; }
+  .toggle-knob { width: 27px; height: 27px; border-radius: 50%; background: var(--green); }
+
+  /* TABS */
+  .tabs { background: var(--surface); display: flex; padding: 0 18px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .tab { font-size: 14px; color: var(--text-3); padding: 9px 0; margin-right: 22px; border-bottom: 2px solid transparent; white-space: nowrap; }
+  .tab.on { color: var(--green); border-bottom-color: var(--green); font-weight: 600; }
+
+  /* SCROLLABLE BODY */
+  .body {
+    flex: 1;
+    overflow-y: scroll;
+    -webkit-overflow-scrolling: touch;
+    padding: 14px 14px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .body::-webkit-scrollbar { display: none; }
+
+  /* HERO */
+  .hero-card { background: var(--surface); border-radius: 20px; padding: 20px; flex-shrink: 0; }
+  .hero-label { font-size: 13px; color: var(--text-3); margin-bottom: 6px; }
+  .hero-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+  .hero-num { font-size: 56px; font-weight: 700; color: var(--text); line-height: 1; letter-spacing: -3px; }
+  .hero-denom { font-size: 20px; color: var(--text-3); }
+  .hero-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; padding-top: 4px; }
+  .grade { font-size: 12px; font-weight: 600; padding: 5px 14px; border-radius: 20px; }
+  .grade-good,.grade-excellent { background: #e6f4ec; color: #1a5c28; }
+  .grade-review { background: #f5ede0; color: #7a4500; }
+  .grade-poor { background: #fceaea; color: #8a2020; }
+  .date-txt { font-size: 11px; color: var(--text-3); }
+  .prog-track { height: 4px; background: #f0f0f0; border-radius: 4px; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 4px; background: var(--green); transition: width 0.4s ease; }
+
+  /* INSIGHT */
+  .insight { background: var(--green); border-radius: 20px; padding: 16px 18px; flex-shrink: 0; }
+  .insight-eye { font-size: 10px; font-weight: 600; color: rgba(255,255,255,0.55); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 5px; }
+  .insight-body { font-size: 13px; color: rgba(255,255,255,0.92); line-height: 1.55; }
+
+  /* ── PILLAR CARD ──
+     Key fix: use flex-direction:column, no overflow:hidden on wrapper,
+     control visibility via the inner .pillar-body only */
+  .pillar-card {
+    background: var(--surface);
+    border-radius: 20px;
+    flex-shrink: 0;
+    overflow: hidden;  /* clips the body during animation */
+  }
+
+  /* Collapsed header — always fully visible */
+  .pillar-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 15px 16px 12px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  .p-icon {
+    width: 40px; height: 40px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .p-meta { flex: 1; min-width: 0; }
+  .p-name { font-size: 15px; font-weight: 600; color: var(--text); letter-spacing: -0.2px; }
+  .p-wt   { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+
+  .p-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+  .ptag { font-size: 11px; font-weight: 600; padding: 4px 11px; border-radius: 12px; }
+  .ptag-hold    { background: #e6eef5; color: #1a3d6b; }
+  .ptag-review  { background: #f5ede0; color: #7a4500; }
+  .ptag-replace { background: #fceaea; color: #8a2020; }
+
+  .p-score-wrap { text-align: right; }
+  .p-score { font-size: 26px; font-weight: 700; color: var(--text); letter-spacing: -1px; line-height: 1; }
+  .p-score-den { font-size: 12px; color: var(--text-3); }
+
+  .p-chevron {
+    width: 20px; height: 20px;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.3s ease;
+    flex-shrink: 0;
+  }
+  .pillar-card.open .p-chevron { transform: rotate(180deg); }
+
+  /* Progress bar always shown */
+  .p-prog-row { padding: 0 16px 14px; }
+  .p-prog-track { height: 3px; background: #f0f0f0; border-radius: 3px; overflow: hidden; }
+  .p-prog-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease; }
+
+  /* ── ACCORDION BODY ── */
+  .pillar-body {
+    height: 0;
+    overflow: hidden;
+    transition: height 0.38s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  /* height is set by JS */
+
+  .p-divider { height: 1px; background: var(--border); margin: 0 16px 2px; }
+
+  /* Sub-metric row */
+  .srow { padding: 11px 16px; border-bottom: 1px solid var(--border); }
+  .srow:last-of-type { border-bottom: none; }
+  .srow-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; }
+  .srow-name { font-size: 13px; font-weight: 500; color: var(--text); }
+  .srow-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .srow-wt  { font-size: 10px; color: var(--text-3); background: var(--bg); padding: 2px 7px; border-radius: 8px; font-weight: 500; }
+  .srow-val { font-size: 16px; font-weight: 700; color: var(--text); min-width: 32px; text-align: right; }
+  .srow-hint { font-size: 11px; color: var(--text-3); margin-bottom: 8px; }
+  .srow-bar-track { height: 3px; background: #f0f0f0; border-radius: 3px; overflow: hidden; margin-bottom: 8px; }
+  .srow-bar-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease; }
+  .range-inp {
+    width: 100%; display: block;
+    -webkit-appearance: none; appearance: none;
+    height: 3px; background: #e0e0e0; border-radius: 3px; outline: none;
+  }
+  .range-inp::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 18px; height: 18px;
+    border-radius: 50%; background: var(--green); cursor: pointer;
+    box-shadow: 0 1px 5px rgba(0,0,0,0.2);
+  }
+
+  /* Footer strips inside expanded card */
+  .p-footer { background: #f9f9f9; border-top: 1px solid var(--border); padding: 12px 16px; }
+  .p-footer-label { font-size: 11px; color: var(--text-3); font-weight: 500; margin-bottom: 10px; }
+
+  .sim-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .sim-row span { font-size: 12px; color: var(--text-2); white-space: nowrap; }
+  .sim-cnt { font-size: 13px; font-weight: 700; min-width: 22px; text-align: right; color: var(--text); }
+  .sim-row input[type=range] { flex: 1; -webkit-appearance: none; height: 3px; background: #ddd; border-radius: 3px; outline: none; }
+  .sim-row input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--green); cursor: pointer; }
+  .sim-result { display: flex; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--border); }
+  .sim-result-lbl { font-size: 12px; color: var(--text-3); }
+  .sim-result-val { font-size: 18px; font-weight: 700; color: var(--text); letter-spacing: -0.5px; }
+
+  .gauge-lrow { display: flex; justify-content: space-between; margin-bottom: 5px; }
+  .gauge-lbl { font-size: 10px; color: var(--text-3); }
+  .gauge-track { display: flex; height: 4px; border-radius: 4px; overflow: hidden; gap: 2px; margin-bottom: 8px; }
+  .gauge-seg { flex: 1; }
+  .gauge-ptr { display: flex; align-items: center; gap: 7px; }
+  .gauge-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .gauge-txt { font-size: 12px; color: var(--text-2); }
+
+  .note-item { display: flex; align-items: flex-start; gap: 7px; margin-bottom: 6px; }
+  .note-item:last-child { margin-bottom: 0; }
+  .note-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+  .note-txt { font-size: 11px; color: var(--text-2); line-height: 1.5; }
+
+  /* TREND */
+  .trend-card { background: var(--surface); border-radius: 20px; padding: 16px 18px; flex-shrink: 0; }
+  .trend-top { display: flex; justify-content: space-between; margin-bottom: 14px; }
+  .trend-title { font-size: 13px; color: var(--text-3); }
+  .trend-delta { font-size: 13px; font-weight: 600; color: var(--green); }
+  .trend-bars { display: flex; align-items: flex-end; gap: 8px; height: 52px; }
+  .tbar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .tbar { width: 100%; border-radius: 4px 4px 0 0; }
+  .tbar-lbl { font-size: 10px; color: var(--text-3); }
+
+  /* ═══ COMPARISON PHONE ═══ */
+  .comp-block-wrap { background: var(--surface); border-radius: 20px; padding: 18px; flex-shrink: 0; }
+  .comp-title { font-size: 13px; color: var(--text-3); margin-bottom: 12px; }
+  .comp-blocks { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .comp-block { flex: 1; border-radius: 16px; padding: 14px; text-align: center; }
+  .comp-block.mine  { background: var(--bg); }
+  .comp-block.model { background: var(--green-pale, #e8f4ec); }
+  .comp-block-lbl { font-size: 10px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 5px; }
+  .comp-block-num { font-size: 36px; font-weight: 700; letter-spacing: -1.5px; line-height: 1; }
+  .comp-block-sub { font-size: 11px; color: var(--text-3); margin-top: 3px; }
+  .comp-vs { font-size: 13px; font-weight: 600; color: var(--text-3); flex-shrink: 0; }
+  .comp-delta { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 14px; border-radius: 12px; background: #fff0ee; }
+  .comp-delta-val { font-size: 14px; font-weight: 700; }
+  .comp-delta-sub { font-size: 11px; color: var(--text-3); }
+
+  .radar-card { background: var(--surface); border-radius: 20px; padding: 16px 18px; flex-shrink: 0; }
+  .radar-title { font-size: 13px; color: var(--text-3); margin-bottom: 10px; }
+  .radar-legend { display: flex; gap: 16px; justify-content: center; margin-top: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-2); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 2px; }
+
+  .comp-table { background: var(--surface); border-radius: 20px; overflow: hidden; flex-shrink: 0; }
+  .comp-table-hdr { display: flex; padding: 10px 16px; border-bottom: 1px solid var(--border); background: #fafafa; }
+  .cth { font-size: 10px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.07em; }
+  .comp-row { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .comp-row:last-child { border-bottom: none; }
+  .comp-row-left { flex: 1; min-width: 0; }
+  .comp-row-name { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 7px; }
+  .cbar-wrap { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .cbar-wrap:last-child { margin-bottom: 0; }
+  .cbar-lbl { font-size: 9px; font-weight: 600; width: 38px; flex-shrink: 0; }
+  .cbar-track { flex: 1; height: 4px; background: #f0f0f0; border-radius: 4px; overflow: hidden; }
+  .cbar-fill { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+  .cbar-num { font-size: 11px; font-weight: 600; width: 24px; text-align: right; flex-shrink: 0; }
+  .gap-badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 10px; white-space: nowrap; flex-shrink: 0; }
+  .gap-neg  { background: #fceaea; color: var(--red); }
+  .gap-pos  { background: #e6f4ec; color: var(--green); }
+  .gap-zero { background: #f0f0f0; color: var(--text-3); }
+
+  .rec-card { background: var(--surface); border-radius: 20px; overflow: hidden; flex-shrink: 0; }
+  .rec-hdr { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  .rec-hdr-title { font-size: 13px; font-weight: 600; color: var(--text); }
+  .rec-hdr-sub { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+  .rec-item { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; gap: 10px; }
+  .rec-item:last-child { border-bottom: none; }
+  .rec-icon { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+  .rec-body-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+  .rec-body-desc  { font-size: 11px; color: var(--text-3); line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<!-- ══════════ SCORE PHONE ══════════ -->
+<div class="phone-wrap">
+  <div class="phone-label">Portfolio score</div>
+  <div class="phone">
+    <div class="sbar">
+      <span class="sbar-time">9:50</span>
+      <div style="display:flex;gap:5px;align-items:center;">
+        <svg width="16" height="12" viewBox="0 0 16 12"><rect x="0" y="3" width="3" height="9" rx="1" fill="#111"/><rect x="4.5" y="1.5" width="3" height="10.5" rx="1" fill="#111"/><rect x="9" y="0" width="3" height="12" rx="1" fill="#111"/><rect x="13.5" y="0" width="2.5" height="12" rx="1" fill="#ddd"/></svg>
+        <svg width="15" height="12" viewBox="0 0 15 12"><path d="M7.5 2C9.7 2 11.6 3 13 4.7L14.2 3.4C12.4 1.3 10.1 0 7.5 0S2.6 1.3 0.8 3.4L2 4.7C3.4 3 5.3 2 7.5 2Z" fill="#111"/><path d="M7.5 5C9.2 5 10.6 5.7 11.6 6.8L12.8 5.5C11.5 4.1 9.6 3.2 7.5 3.2S3.5 4.1 2.2 5.5L3.4 6.8C4.4 5.7 5.8 5 7.5 5Z" fill="#111"/><circle cx="7.5" cy="10" r="1.8" fill="#111"/></svg>
+        <span class="sbar-batt">49</span>
+      </div>
+    </div>
+    <div class="hdr">
+      <div class="hdr-title">
+        <svg width="10" height="17" viewBox="0 0 10 17" fill="none"><path d="M9 1L1 8.5L9 16" stroke="#111" stroke-width="2" stroke-linecap="round"/></svg>
+        Mutual Fund
+      </div>
+      <div class="toggle"><div class="toggle-knob"></div></div>
+    </div>
+    <div class="tabs">
+      <div class="tab on">Insights</div>
+      <div class="tab">Holdings</div>
+      <div class="tab">Transactions</div>
+      <div class="tab">Summary</div>
+    </div>
+
+    <div class="body">
+
+      <!-- HERO -->
+      <div class="hero-card">
+        <div class="hero-label">Portfolio score</div>
+        <div class="hero-row">
+          <div style="display:flex;align-items:flex-end;gap:3px;">
+            <span class="hero-num" id="totalScore">7.4</span>
+            <span class="hero-denom">/10</span>
+          </div>
+          <div class="hero-right">
+            <span class="grade grade-good" id="totalGrade">Good</span>
+            <span class="date-txt">01 Apr 2026</span>
+            <div style="position:relative;width:52px;height:52px;margin-top:2px;">
+              <canvas id="donut" width="52" height="52"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="prog-track"><div class="prog-fill" id="totalBar" style="width:74%;"></div></div>
+      </div>
+
+      <!-- INSIGHT -->
+      <div class="insight">
+        <div class="insight-eye">Finnovate Insight</div>
+        <div class="insight-body" id="insightText">Rolling returns is your weakest area. Two funds show below-average consistency across periods.</div>
+      </div>
+
+      <!-- ── QUALITY CARD ── -->
+      <div class="pillar-card" id="card-quality">
+        <div class="pillar-head" onclick="toggleCard('quality')">
+          <div class="p-icon" style="background:#EBF3FA;">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 2L12.2 7.8H18.2L13.5 11.2L15.3 17L10 13.6L4.7 17L6.5 11.2L1.8 7.8H7.8Z" fill="#2280C4"/></svg>
+          </div>
+          <div class="p-meta">
+            <div class="p-name">Fund quality</div>
+            <div class="p-wt">40% of total score</div>
+          </div>
+          <div class="p-right">
+            <span class="ptag ptag-hold" id="qtag">Hold</span>
+            <div class="p-score-wrap">
+              <div class="p-score" id="qScore">8.0</div>
+              <div class="p-score-den">/10</div>
+            </div>
+            <div class="p-chevron">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 6L8 10L12 6" stroke="#c0c0c0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+          </div>
+        </div>
+        <div class="p-prog-row">
+          <div class="p-prog-track"><div class="p-prog-fill" id="qBar" style="width:80%;background:#2280C4;"></div></div>
+        </div>
+        <div class="pillar-body" id="body-quality">
+          <div class="p-divider"></div>
+          <div class="srow">
+            <div class="srow-top"><span class="srow-name">AMC reputation</span><div class="srow-right"><span class="srow-wt">25%</span><span class="srow-val" id="v-amc">9.0</span></div></div>
+            <div class="srow-hint">Track record & AUM stability</div>
+            <div class="srow-bar-track"><div class="srow-bar-fill" id="b-amc" style="width:90%;background:#2280C4;"></div></div>
+            <input class="range-inp" type="range" min="0" max="10" step="0.5" value="9" oninput="setM('amc',this.value,'#2280C4')">
+          </div>
+          <div class="srow">
+            <div class="srow-top"><span class="srow-name">Fund manager</span><div class="srow-right"><span class="srow-wt">20%</span><span class="srow-val" id="v-mgr">8.0</span></div></div>
+            <div class="srow-hint">Tenure & mandate consistency</div>
+            <div class="srow-bar-track"><div class="srow-bar-fill" id="b-mgr" style="width:80%;background:#2280C4;"></div></div>
+            <input class="range-inp" type="range" min="0" max="10" step="0.5" value="8" oninput="setM('mgr',this.value,'#2280C4')">
+          </div>
+          <div class="srow">
+            <div class="srow-top"><span class="srow-name">Expense ratio</span><div class="srow-right"><span class="srow-wt">25%</span><span class="srow-val" id="v-exp">8.5</span></div></div>
+            <div class="srow-hint">Lower is better</div>
+            <div class="srow-bar-track"><div class="srow-bar-fill" id="b-exp" style="width:85%;background:#2280C4;"></div></div>
+            <input class="range-inp" type="range" min="0" max="10" step="0.5" value="8.5" oninput="setM('exp',this.value,'#2280C4')">
+          </div>
+          <div class="srow">
+            <div class="srow-top"><span class="srow-name">Portfolio overlap</span><div class="srow-right"><span class="srow-wt">20%</span><span class="srow-val" id="v-ovl">7.0</span></div></div>
+            <div class="srow-hint">Stock duplication across funds</div>
+            <div class="srow-bar-track"><div class="srow-bar-fill" id="b-ovl" style="width:70%;background:#2280C4;"></div></div>
+            <input class="range-inp" type="range" min="0" max="10" step="0.5" value="7" oninput="setM('ovl',this.value,'#2280C4')">
+          </div>
+          <div class="srow" style="border-bottom:none;">
+            <div class="srow-top"><span class="srow-name">No. of funds</span><div class="srow-right"><span class="srow-wt">10%</span><span class="srow-val" id="v-funds">10.0</span></div></div>
+            <div class="srow-hint">Penalty −0.5 pts per fund above 10</div>
+            <div class="srow-bar-track"><div class="srow-bar-fill" id="b-funds" style="width:100%;background:#2280C4;"></div></div>
+            <input class="range-inp" type="range" min="0" max="10" step="0.5" value="10" oninput="setM('funds',this.value,'#2280C4')">
+          </div>
+          <div class="p-footer">
+            <div class="p-footer-label">Fund count penalty simulator</div>
+            <div class="sim-row">
+              <span>Funds</span>
+              <input type="range" min="1" max="20" step="1" value="8" id="fs" oninput="simUpdate()">
+              <span class="sim-cnt" id="fc">8</span>
+            </div>
+            <div class="sim-result">
+              <span class="sim-result-lbl">Adjusted score</span>
+              <span class="sim-result-val" id="adjS">8.0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── RISK CARD ── -->
+      <div class="pillar-card" id="card-risk">
+        <div class="pillar-head" onclick="toggleCard('risk')">
+          <div class="p-icon" style="background:#FEF3E2;">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 2.5L17.5 16H2.5L10 2.5Z" stroke="#b07010" stroke-width="1.8" stroke-linejoin="round" fill="none"/><line x1="10" y1="8.5" x2="10" y2="12" stroke="#b07010" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="14.2" r="1" fill="#b07010"/></svg>
+          </div>
+          <div class="p-meta">
+            <div class="p-name">Risk profile</div>
+            <div class="p-wt">30% of total score</div>
+          </div>
+          <div class="p-right">
+            <span class="ptag ptag-hold" id="rtag">Hold</span>
+            <div class="p-score-wrap">
+              <div class="p-score" id="rScore">7.2</div>
+              <div class="p-score-den">/10</div>
+            </div>
+            <div class="p-chevron">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 6L8 10L12 6" stroke="#c0c0c0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+          </div>
+        </div>
+        <div class="p-prog-row">
+          <div class="p-prog-track"><div class="p-prog-fill" id="rBar" style="width:72%;background:#b07010;"></div></div>
+        </div>
+        <div class="pillar-body" id="body-risk">
+          <div class="p-divider"></div>
+          <div class="srow">
+            <div class="srow-top"><span class="srow-name">Standard deviation</span><div class="srow-right"><span class="srow-wt">25%</span><span class="srow-val" id="v-std">7.5</span></div></div>
+            <div class="srow-hint">Volatility — lower is better</div>
+            <div class="srow-bar-track"><div class="srow-bar-fill" id="b-std" style="width:75%;background:#b07010;"></div></div>
+            <input class="range-inp" type="range" min="0" max="10" step="0.5" value="7.5" oninput="setM('std',this.value,'#b07010')">
+          </div>
+          <div class="srow">
+            <div class="srow-top"><span class="srow-name">Max drawdown</span><div class="srow-right"><span class="srow-wt">25%</span><span class="srow-val" id="v-mdd">6.5</span></div></div>
+            <div class="srow-hint">Worst-case loss control</div>
+            <div class="srow-bar-track"><div class="srow-bar-fill" id="b-mdd" style="width:65%;background:#b07010;"></div></div>
+            <input class="range-inp" type="range" min="0" max="10" step="0.5" value="6.5" oninput="setM('mdd',this.value,'#b07010')">
+          </div>
+          <div class="srow">
+            <div class="srow-top"><span class="srow-name">Sharpe ratio</span><div class="srow-right"><span class="srow-wt">20%</span><span class="srow-val" id="v-shp">8.0</span></div></div>
+            <div class="srow-hint">Return per unit of risk</div>
+            <div class="srow-bar-track"><div class="srow-bar-fill" id="b-shp" style="width:80%;background:#b07010;"></div></div>
+            <input class="range-inp" type="range" min="0" max="10" step="0.5" value="8" oninput="setM('shp',this.value,'#b07010')">
+          </div>
+          <div class="srow">
+            <div class="srow-top"><span class="srow-name">Sortino ratio</span><div class="srow-right"><span class="srow-wt">15%</span><span class="srow-val" id="v-srt">7.2</span></div></div>
+            <div class="srow-hint">Downside risk-adjusted return</div>
+            <div class="srow-bar-track"><div class="srow-bar-fill" id="b-srt" style="width:72%;background:#b07010;"></div></div>
+            <input class="range-inp" type="range" min="0" max="10" step="0.5" value="7" oninput="setM('srt',this.value,'#b07010')">
+          </div>
+          <div class="srow" style="border-bottom:none;">
+            <div class="srow-top"><span class="srow-name">Beta</span><div class="srow-right"><span class="srow-wt">15%</span><span class="srow-val" id="v-beta">7.0</span></div></div>
+            <div class="srow-hint">Market sensitivity</div>
+            <div class="srow-bar-track"><div class="srow-bar-fill" id="b-beta" style="width:70%;background:#b07010;"></div></div>
+            <input class="range-inp" type="range" min="0" max="10" step="0.5" value="7" oninput="setM('beta',this.value,'#b07010')">
+          </div>
+          <div class="p-footer">
+            <div class="gauge-lrow"><span class="gauge-lbl">High risk</span><span class="gauge-lbl">Low risk</span></div>
+            <div class="gauge-track">
+              <div class="gauge-seg" style="background:#f09090;"></div>
+              <div class="gauge-seg" style="background:#e8b060;"></div>
+              <div class="gauge-seg" style="background:#9fc9a0;outline:1.5px solid var(--green);"></div>
+              <div class="gauge-seg" style="background:#5aaa70;"></div>
+            </div>
+            <div class="gauge-ptr">
+              <div class="gauge-dot" style="background:#9fc9a0;border:1.5px solid var(--green);"></div>
+              <span class="gauge-txt">Moderate-low risk zone</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── RETURNS CARD ── -->
+      <div class="pillar-card" id="card-returns">
+        <div class="pillar-head" onclick="toggleCard('returns')">
+          <div class="p-icon" style="background:#E8F4EC;">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><polyline points="2,15 6,9 9,11.5 13,6 18,8.5" stroke="#1a6b33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><polyline points="13,6 18,6 18,8.5" stroke="#1a6b33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="p-meta">
+            <div class="p-name">Returns</div>
+            <div class="p-wt">30% of total score</div>
+          </div>
+          <div class="p-right">
+            <span class="ptag ptag-review" id="retTag">Review</span>
+            <div class="p-score-wrap">
+              <div class="p-score" id="retScore">6.4</div>
+              <div class="p-score-den">/10</div>
+            </div>
+            <div class="p-chevron">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 6L8 10L12 6" stroke="#c0c0c0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+          </div>
+        </div>
+        <div class="p-prog-row">
+          <div class="p-prog-track"><div class="p-prog-fill" id="retBar" style="width:64%;background:var(--green);"></div></div>
+        </div>
+        <div class="pillar-body" id="body-returns">
+          <div class="p-divider"></div>
+          <div class="srow">
+            <div class="srow-top"><span class="srow-name">1Y rolling avg</span><div class="srow-right"><span class="srow-wt">30%</span><span class="srow-val" id="v-r1">6.5</span></div></div>
+            <div class="srow-hint">Beat benchmark 7 of 12 months</div>
+            <div class="srow-bar-track"><div class="srow-bar-fill" id="b-r1" style="width:65%;background:var(--green);"></div></div>
+            <input class="range-inp" type="range" min="0" max="10" step="0.5" value="6.5" oninput="setM('r1',this.value,'#1a6b33')">
+          </div>
+          <div class="srow">
+            <div class="srow-top"><span class="srow-name">3Y rolling avg</span><div class="srow-right"><span class="srow-wt">35%</span><span class="srow-val" id="v-r3">6.0</span></div></div>
+            <div class="srow-hint">Beat benchmark 28 of 36 months</div>
+            <div class="srow-bar-track"><div class="srow-bar-fill" id="b-r3" style="width:60%;background:var(--green);"></div></div>
+            <input class="range-inp" type="range" min="0" max="10" step="0.5" value="6" oninput="setM('r3',this.value,'#1a6b33')">
+          </div>
+          <div class="srow" style="border-bottom:none;">
+            <div class="srow-top"><span class="srow-name">5Y rolling avg</span><div class="srow-right"><span class="srow-wt">35%</span><span class="srow-val" id="v-r5">7.0</span></div></div>
+            <div class="srow-hint">Beat benchmark 46 of 60 months</div>
+            <div class="srow-bar-track"><div class="srow-bar-fill" id="b-r5" style="width:70%;background:var(--green);"></div></div>
+            <input class="range-inp" type="range" min="0" max="10" step="0.5" value="7" oninput="setM('r5',this.value,'#1a6b33')">
+          </div>
+          <div class="p-footer">
+            <div class="note-item"><div class="note-dot" style="background:var(--green);"></div><span class="note-txt">5Y window shows improving consistency over time.</span></div>
+            <div class="note-item"><div class="note-dot" style="background:#b07010;"></div><span class="note-txt">1Y and 3Y windows need attention — recent underperformance.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TREND -->
+      <div class="trend-card">
+        <div class="trend-top">
+          <span class="trend-title">Quarterly trend</span>
+          <span class="trend-delta">+1.4 pts</span>
+        </div>
+        <div class="trend-bars">
+          <div class="tbar-col"><div class="tbar" style="height:28px;background:#cce0d0;"></div><span class="tbar-lbl">Q2</span></div>
+          <div class="tbar-col"><div class="tbar" style="height:40px;background:#a8cead;"></div><span class="tbar-lbl">Q3</span></div>
+          <div class="tbar-col"><div class="tbar" style="height:34px;background:#72b07c;"></div><span class="tbar-lbl">Q4</span></div>
+          <div class="tbar-col"><div class="tbar" style="height:50px;background:var(--green);"></div><span class="tbar-lbl" style="color:var(--green);font-weight:600;">Now</span></div>
+        </div>
+      </div>
+
+    </div><!-- /body -->
+  </div><!-- /phone -->
+</div>
+
+<!-- ══════════ COMPARISON PHONE ══════════ -->
+<div class="phone-wrap">
+  <div class="phone-label">vs Model portfolio</div>
+  <div class="phone">
+    <div class="sbar">
+      <span class="sbar-time">9:50</span>
+      <div style="display:flex;gap:5px;align-items:center;">
+        <svg width="16" height="12" viewBox="0 0 16 12"><rect x="0" y="3" width="3" height="9" rx="1" fill="#111"/><rect x="4.5" y="1.5" width="3" height="10.5" rx="1" fill="#111"/><rect x="9" y="0" width="3" height="12" rx="1" fill="#111"/><rect x="13.5" y="0" width="2.5" height="12" rx="1" fill="#ddd"/></svg>
+        <svg width="15" height="12" viewBox="0 0 15 12"><path d="M7.5 2C9.7 2 11.6 3 13 4.7L14.2 3.4C12.4 1.3 10.1 0 7.5 0S2.6 1.3 0.8 3.4L2 4.7C3.4 3 5.3 2 7.5 2Z" fill="#111"/><path d="M7.5 5C9.2 5 10.6 5.7 11.6 6.8L12.8 5.5C11.5 4.1 9.6 3.2 7.5 3.2S3.5 4.1 2.2 5.5L3.4 6.8C4.4 5.7 5.8 5 7.5 5Z" fill="#111"/><circle cx="7.5" cy="10" r="1.8" fill="#111"/></svg>
+        <span class="sbar-batt">49</span>
+      </div>
+    </div>
+    <div class="hdr">
+      <div class="hdr-title">
+        <svg width="10" height="17" viewBox="0 0 10 17" fill="none"><path d="M9 1L1 8.5L9 16" stroke="#111" stroke-width="2" stroke-linecap="round"/></svg>
+        Mutual Fund
+      </div>
+      <div class="toggle"><div class="toggle-knob"></div></div>
+    </div>
+    <div class="tabs">
+      <div class="tab">Insights</div>
+      <div class="tab on">vs Model</div>
+      <div class="tab">Holdings</div>
+      <div class="tab">Summary</div>
+    </div>
+    <div class="body">
+
+      <div class="comp-block-wrap">
+        <div class="comp-title">Overall score comparison</div>
+        <div class="comp-blocks">
+          <div class="comp-block mine">
+            <div class="comp-block-lbl">Your portfolio</div>
+            <div class="comp-block-num" id="cmp-client" style="color:var(--text);">7.4</div>
+            <div class="comp-block-sub">out of 10</div>
+          </div>
+          <div class="comp-vs">vs</div>
+          <div class="comp-block model">
+            <div class="comp-block-lbl">Model portfolio</div>
+            <div class="comp-block-num" style="color:var(--green);">9.1</div>
+            <div class="comp-block-sub">out of 10</div>
+          </div>
+        </div>
+        <div class="comp-delta">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M6.5 10V3M6.5 3L3 6.5M6.5 3L10 6.5" stroke="#c0362c" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span class="comp-delta-val" id="cmp-gap" style="color:var(--red);">−1.7 pts</span>
+          <span class="comp-delta-sub">below model portfolio</span>
+        </div>
+      </div>
+
+      <div class="radar-card">
+        <div class="radar-title">Pillar comparison</div>
+        <div style="position:relative;width:100%;height:185px;">
+          <canvas id="radarChart"></canvas>
+        </div>
+        <div class="radar-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:rgba(26,107,51,0.8);"></div>Your portfolio</div>
+          <div class="legend-item"><div class="legend-dot" style="background:rgba(26,107,51,0.2);border:1.5px solid var(--green);"></div>Model portfolio</div>
+        </div>
+      </div>
+
+      <div class="comp-table">
+        <div class="comp-table-hdr">
+          <span class="cth" style="flex:1;">Pillar</span>
+          <span class="cth" style="width:44px;text-align:center;color:#1a3d6b;">Yours</span>
+          <span class="cth" style="width:44px;text-align:center;color:var(--green);">Model</span>
+          <span class="cth" style="width:44px;text-align:right;">Gap</span>
+        </div>
+        <div class="comp-row">
+          <div class="comp-row-left">
+            <div class="comp-row-name">Fund quality</div>
+            <div class="cbar-wrap"><span class="cbar-lbl" style="color:#1a3d6b;">Yours</span><div class="cbar-track"><div class="cbar-fill" id="cb-q" style="background:#2280C4;width:80%;"></div></div><span class="cbar-num" id="cv-q" style="color:#2280C4;">8.0</span></div>
+            <div class="cbar-wrap"><span class="cbar-lbl" style="color:var(--green);">Model</span><div class="cbar-track"><div class="cbar-fill" style="background:rgba(26,107,51,0.35);width:93%;"></div></div><span class="cbar-num" style="color:var(--green);">9.3</span></div>
+          </div>
+          <span class="gap-badge gap-neg" id="gap-q">−1.3</span>
+        </div>
+        <div class="comp-row">
+          <div class="comp-row-left">
+            <div class="comp-row-name">Risk profile</div>
+            <div class="cbar-wrap"><span class="cbar-lbl" style="color:#1a3d6b;">Yours</span><div class="cbar-track"><div class="cbar-fill" id="cb-r" style="background:#2280C4;width:72%;"></div></div><span class="cbar-num" id="cv-r" style="color:#2280C4;">7.2</span></div>
+            <div class="cbar-wrap"><span class="cbar-lbl" style="color:var(--green);">Model</span><div class="cbar-track"><div class="cbar-fill" style="background:rgba(26,107,51,0.35);width:90%;"></div></div><span class="cbar-num" style="color:var(--green);">9.0</span></div>
+          </div>
+          <span class="gap-badge gap-neg" id="gap-r">−1.8</span>
+        </div>
+        <div class="comp-row">
+          <div class="comp-row-left">
+            <div class="comp-row-name">Returns</div>
+            <div class="cbar-wrap"><span class="cbar-lbl" style="color:#1a3d6b;">Yours</span><div class="cbar-track"><div class="cbar-fill" id="cb-ret" style="background:#2280C4;width:64%;"></div></div><span class="cbar-num" id="cv-ret" style="color:#2280C4;">6.4</span></div>
+            <div class="cbar-wrap"><span class="cbar-lbl" style="color:var(--green);">Model</span><div class="cbar-track"><div class="cbar-fill" style="background:rgba(26,107,51,0.35);width:89%;"></div></div><span class="cbar-num" style="color:var(--green);">8.9</span></div>
+          </div>
+          <span class="gap-badge gap-neg" id="gap-ret">−2.5</span>
+        </div>
+      </div>
+
+      <div class="rec-card">
+        <div class="rec-hdr">
+          <div class="rec-hdr-title">To close the gap</div>
+          <div class="rec-hdr-sub">Based on model portfolio benchmarks</div>
+        </div>
+        <div class="rec-item">
+          <div class="rec-icon" style="background:#EBF3FA;"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="#2280C4" stroke-width="1.4"/><path d="M7 4.5V7.5L9 9" stroke="#2280C4" stroke-width="1.4" stroke-linecap="round"/></svg></div>
+          <div><div class="rec-body-title">Reduce portfolio overlap</div><div class="rec-body-desc">3 funds share &gt;60% stock overlap. Consolidate to improve quality score.</div></div>
+        </div>
+        <div class="rec-item">
+          <div class="rec-icon" style="background:#FEF3E2;"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1.5L13 12H1L7 1.5Z" stroke="#b07010" stroke-width="1.4" stroke-linejoin="round"/><line x1="7" y1="5.5" x2="7" y2="8.5" stroke="#b07010" stroke-width="1.4" stroke-linecap="round"/></svg></div>
+          <div><div class="rec-body-title">Review max drawdown</div><div class="rec-body-desc">2 funds have drawdowns exceeding model threshold of 18%.</div></div>
+        </div>
+        <div class="rec-item">
+          <div class="rec-icon" style="background:#E8F4EC;"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><polyline points="1.5,10 4.5,6.5 7,8.5 10,4.5 12.5,6" stroke="#1a6b33" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div><div class="rec-body-title">Improve rolling consistency</div><div class="rec-body-desc">Replace underperforming funds to lift 1Y and 3Y rolling scores.</div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── STATE ── */
+const M = { amc:9, mgr:8, exp:8.5, ovl:7, funds:10, std:7.5, mdd:6.5, shp:8, srt:7, beta:7, r1:6.5, r3:6, r5:7 };
+const MODEL = { q:9.3, r:9.0, ret:8.9 };
+const modelTotal = MODEL.q*0.4 + MODEL.r*0.3 + MODEL.ret*0.3;
+
+function calcQ()   { return M.amc*0.25 + M.mgr*0.20 + M.exp*0.25 + M.ovl*0.20 + M.funds*0.10; }
+function calcR()   { return M.std*0.25 + M.mdd*0.25 + M.shp*0.20 + M.srt*0.15 + M.beta*0.15; }
+function calcRet() { return M.r1*0.30 + M.r3*0.35 + M.r5*0.35; }
+function f(n)      { return parseFloat(n).toFixed(1); }
+
+function gradeOf(n) {
+  if (n>=8.5) return ['Excellent','grade-excellent'];
+  if (n>=7)   return ['Good','grade-good'];
+  if (n>=5)   return ['Review','grade-review'];
+  return ['Poor','grade-poor'];
+}
+function tagOf(n) {
+  if (n>=8)  return ['Hold','ptag-hold'];
+  if (n>=5.5) return ['Review','ptag-review'];
+  return ['Replace','ptag-replace'];
+}
+
+let donutChart, radarChart;
+
+function recalc() {
+  const q = calcQ(), r = calcR(), ret = calcRet();
+  const tot = q*0.4 + r*0.3 + ret*0.3;
+
+  /* pillar scores + bars */
+  document.getElementById('qScore').textContent   = f(q);
+  document.getElementById('rScore').textContent   = f(r);
+  document.getElementById('retScore').textContent = f(ret);
+  document.getElementById('qBar').style.width   = (q*10)+'%';
+  document.getElementById('rBar').style.width   = (r*10)+'%';
+  document.getElementById('retBar').style.width = (ret*10)+'%';
+
+  /* tags */
+  ;[['qtag',q],['rtag',r],['retTag',ret]].forEach(([id,score])=>{
+    const [t,c]=tagOf(score); const el=document.getElementById(id); el.textContent=t; el.className='ptag '+c;
+  });
+
+  /* hero */
+  document.getElementById('totalScore').textContent = f(tot);
+  document.getElementById('totalBar').style.width   = (tot*10)+'%';
+  const [gl,gc]=gradeOf(tot);
+  const gEl=document.getElementById('totalGrade'); gEl.textContent=gl; gEl.className='grade '+gc;
+
+  /* insight */
+  const weakest = q<=r && q<=ret ? 'quality' : r<=ret ? 'risk' : 'returns';
+  const msgs = {
+    quality : 'Fund quality needs attention. Consider reducing portfolio overlap.',
+    risk    : 'Risk profile is the weakest pillar. Review max drawdown and volatility.',
+    returns : 'Rolling returns is your weakest area. Two funds show below-average consistency.'
+  };
+  document.getElementById('insightText').textContent = msgs[weakest];
+
+  /* donut */
+  if (donutChart) { donutChart.data.datasets[0].data=[+f(tot),+(10-tot).toFixed(1)]; donutChart.update('none'); }
+
+  /* comparison */
+  document.getElementById('cmp-client').textContent = f(tot);
+  const gap = tot - modelTotal;
+  const gEl2=document.getElementById('cmp-gap');
+  gEl2.textContent=(gap>=0?'+':'')+f(gap)+' pts';
+  gEl2.style.color=gap>=0?'var(--green)':'var(--red)';
+
+  function setGap(id,val){
+    const el=document.getElementById(id);
+    el.textContent=(val>=0?'+':'')+f(val);
+    el.className='gap-badge '+(val>0.05?'gap-pos':val<-0.05?'gap-neg':'gap-zero');
+  }
+  document.getElementById('cb-q').style.width=(q*10)+'%'; document.getElementById('cv-q').textContent=f(q);
+  document.getElementById('cb-r').style.width=(r*10)+'%'; document.getElementById('cv-r').textContent=f(r);
+  document.getElementById('cb-ret').style.width=(ret*10)+'%'; document.getElementById('cv-ret').textContent=f(ret);
+  setGap('gap-q',q-MODEL.q); setGap('gap-r',r-MODEL.r); setGap('gap-ret',ret-MODEL.ret);
+
+  if (radarChart) { radarChart.data.datasets[0].data=[q,r,ret]; radarChart.update('none'); }
+}
+
+function setM(key, val, color) {
+  M[key] = parseFloat(val);
+  document.getElementById('v-'+key).textContent = f(val);
+  document.getElementById('b-'+key).style.width = (parseFloat(val)*10)+'%';
+  recalc();
+}
+
+function simUpdate() {
+  const n=parseInt(document.getElementById('fs').value);
+  document.getElementById('fc').textContent=n;
+  const pen=n>10?(n-10)*0.5:0;
+  const adj=Math.max(0,M.funds-pen);
+  document.getElementById('adjS').textContent=f(adj);
+  document.getElementById('adjS').style.color=pen>0?'var(--red)':'var(--text)';
+}
+
+/* ── ACCORDION ──
+   Use explicit pixel height so the transition works reliably */
+function toggleCard(id) {
+  const card = document.getElementById('card-'+id);
+  const body = document.getElementById('body-'+id);
+  const isOpen = card.classList.contains('open');
+
+  /* close all */
+  ['quality','risk','returns'].forEach(k => {
+    const c = document.getElementById('card-'+k);
+    const b = document.getElementById('body-'+k);
+    c.classList.remove('open');
+    b.style.height = '0px';
+  });
+
+  /* open clicked one if it was closed */
+  if (!isOpen) {
+    card.classList.add('open');
+    /* measure natural height then animate to it */
+    body.style.height = 'auto';
+    const h = body.scrollHeight;
+    body.style.height = '0px';
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => { body.style.height = h+'px'; });
+    });
+  }
+}
+
+/* ── DONUT ── */
+donutChart = new Chart(document.getElementById('donut').getContext('2d'), {
+  type: 'doughnut',
+  data: { datasets:[{ data:[7.4,2.6], backgroundColor:['#1a6b33','#eeeeee'], borderWidth:0, circumference:270, rotation:-135 }] },
+  options: { responsive:false, cutout:'74%', plugins:{legend:{display:false},tooltip:{enabled:false}}, animation:{duration:300} }
+});
+
+/* ── RADAR ── */
+radarChart = new Chart(document.getElementById('radarChart').getContext('2d'), {
+  type: 'radar',
+  data: {
+    labels: ['Fund quality','Risk profile','Returns'],
+    datasets: [
+      { data:[8.0,7.2,6.4], backgroundColor:'rgba(26,107,51,0.15)', borderColor:'rgba(26,107,51,0.85)', borderWidth:2, pointBackgroundColor:'#1a6b33', pointRadius:3 },
+      { data:[9.3,9.0,8.9], backgroundColor:'rgba(26,107,51,0.04)', borderColor:'rgba(26,107,51,0.3)', borderWidth:1.5, borderDash:[4,3], pointBackgroundColor:'rgba(26,107,51,0.4)', pointRadius:3 }
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    scales:{ r:{ min:0, max:10, ticks:{stepSize:2,font:{size:9},color:'#bbb',backdropColor:'transparent'}, grid:{color:'rgba(0,0,0,0.06)'}, angleLines:{color:'rgba(0,0,0,0.06)'}, pointLabels:{font:{size:11},color:'#6b6b6b'} } },
+    plugins:{ legend:{display:false}, tooltip:{enabled:false} }
+  }
+});
+
+recalc();
+</script>
+</body>
+</html>
